@@ -10,6 +10,7 @@
 # Results: $OUT/<hash>/{before,after}/<case>/, $OUT/<hash>/result.txt and $OUT/summary.txt.
 # A case with "#@ manual" is NOT tested until its manual part has been played (rule R17).
 set -u
+export FORGE_CONF=${FORGE_CONF:-$PWD/forge.conf}
 . "$(dirname "$0")/forge-lib.sh"
 WT=$WORK/wt-test
 BUILDDIR=$WORK/build-test
@@ -71,6 +72,12 @@ same_state() {
 	diff -q <(state_of "$OUT/$1/before/$2/run.log") <(state_of "$OUT/$1/after/$2/run.log") >/dev/null
 }
 
+# proof <commit> <case> <kind> <before> <after>: a row in the register (R34). A case still to be played by hand is no proof.
+proof() {
+	node "$FORGE_TOOLS/proofs.mjs" record "$1" --case "$2" --kind "$3" --before "$4" --after "$5" >/dev/null ||
+		echo "    note: result not written in the register" >&2
+}
+
 SUM=$OUT/summary.txt
 mkdir -p "$OUT"
 REGRESSIONS=()
@@ -107,6 +114,8 @@ for c in $COMMITS; do
 		rb=$(cat "$OUT/$short/before/$name/check.txt"); ra=$(cat "$OUT/$short/after/$name/check.txt")
 		res=FAILED; [ "$rb $ra" = "OK OK" ] && res=OK
 		grep -q '^#@ manual' "$case" && res="$res+MANUAL-PENDING"
+		# "before OK" = its checks passed = the bug was seen on the parent
+		[[ $res == *MANUAL* ]] || proof "$c" "$name" fix "$([ "$rb" = OK ] && echo failed || echo ok)" "$([ "$ra" = OK ] && echo ok || echo failed)"
 		echo "fix $name $rb $ra $res" >> "$OUT/$short/result.txt"
 		printf '%-9s %-40.40s %-26s %-7s %-7s %s\n' "$short" "$title" "$name" "$rb" "$ra" "$res" | tee -a "$SUM"
 	done
@@ -120,6 +129,8 @@ for c in $COMMITS; do
 		elif [ "$ra" != OK ]; then res=REGRESSION
 		elif [ "$rb" != OK ]; then res=CHANGED; fi
 		[ $res = OK ] && ! grep -q '^#@ nocompare' "$case" && ! same_state "$short" "$name" && res=CHANGED
+		# CHANGED is not a proof until the assembly explains it: then the human records it with a note
+		[ $res = CHANGED ] || proof "$c" "$name" regression "$([ "$rb" = OK ] && echo ok || echo failed)" "$([ "$ra" = OK ] && echo ok || echo failed)"
 		echo "regression $name $rb $ra $res" >> "$OUT/$short/result.txt"
 		printf '%-9s %-40.40s %-26s %-7s %-7s %s\n' "$short" "$title" "[r] $name" "$rb" "$ra" "$res" | tee -a "$SUM"
 	done

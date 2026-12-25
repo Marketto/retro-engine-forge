@@ -16,5 +16,7 @@ Follow [`docs/TESTING.md`](../../../docs/TESTING.md).
    `#@ regression` (no `subject`): it runs on every commit and must give the same checks and driver state before and
    after. A difference (`CHANGED`) is accepted only when the assembly explains it, written in the card.
 5. Run `forge test <commit>`; on a busy machine repeat timing failures. Then `forge ready --range <commit>~1..<commit>`.
-6. Report per commit: `commit | case | before | after | played in game: yes/no`. Never write "tested" for a case whose
+6. Other versions that run the code: test them too, then `forge proofs coverage <range>` (R34). Results of cases played by
+   hand go in with `forge proofs record`, only after they were played. Before a block is sent: the whole series (R37).
+7. Report per commit, from the register: `commit | case | before | after | played in game: yes/no`. Never write "tested" for a case whose
    manual part was not played. If a commit is wrong in game, report it with logs; do not hide it.

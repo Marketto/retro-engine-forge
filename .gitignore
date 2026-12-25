@@ -1,5 +1,5 @@
 node_modules/
 .forge/
-forge.conf
+/forge.conf
 *.elf
 .DS_Store

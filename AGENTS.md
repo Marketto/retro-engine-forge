@@ -8,7 +8,7 @@ and decides**.
 
 ## Read first
 1. The target project's own rules (skill `learn-project` → `project-rules.md` in the work folder). They win (R0).
-2. [`docs/RULES.md`](docs/RULES.md) — defaults and practice R1–R29.
+2. [`docs/RULES.md`](docs/RULES.md) — defaults and practice R1–R38.
 3. [`docs/WORKFLOW.md`](docs/WORKFLOW.md) — the steps from a bug to a PR.
 
 ## Router
@@ -21,6 +21,8 @@ and decides**.
 | "does the original do this?" | `disasm-evidence` | `disasm-analyst` |
 | test a commit, write a case, extend the driver | `test-in-game` | `tester` |
 | review a block of commits | `double-review` | `rules-reviewer` + `correctness-reviewer` (in parallel, independent) |
+| show a commit to the human | `present-commit` | — |
+| a reviewer commented on the PR | `answer-review` | — |
 | get a block ready for a PR | `prepare-pr` | — |
 | what rules apply? | `rules` | — |
 
@@ -31,7 +33,8 @@ and decides**.
   `DRAFT` scratch commits only, never pushed; the human creates or rewords the final ones (R3, R29).
 - Never call a commit "tested" unless its scene was played before/after (R17), it matches the original's assembly also
   in the neighbouring cases, and the regression cases are unchanged (R32): `forge ready`.
-- Never propose without evidence from the original executable (R12).
+- Never propose without evidence from the original executable (R12), of every game that shares the code (R33).
+- "Tested on X" only if `forge proofs coverage` says so (R34); the rest is "not proven".
 - Only small changes in code the human understands; no whole engines or subsystems (R5, R26–R28).
 - Never force-push or amend a submitted branch without the human's explicit approval (R22).
 - Never commit, publish or paste game data or more than a few lines of disassembly (R23, R25).
@@ -39,7 +42,7 @@ and decides**.
 ## Tools
 `forge <command>` = `node tools/cli.mjs` here, `node "${CLAUDE_PLUGIN_ROOT}/tools/cli.mjs"` in a plugin install,
 `npx -y github:Marketto/retro-engine-forge` anywhere. Commands: `init`, `rules`, `workflow`, `testing`, `disasm`,
-`context`, `check`, `test`, `ready`, `play`, `le2elf`, `enable-plugin`, `review`, `mcp`.
+`context`, `check`, `test`, `ready`, `proofs`, `measure`, `play`, `le2elf`, `enable-plugin`, `review`, `mcp`.
 - Before saying a block is ready: `forge ready --range <range>` with every commit READY.
 - Changes to this repo: `npm test` must pass; bump `version` in `.claude-plugin/plugin.json` and `package.json` when
   skills, agents or MCP tools change.

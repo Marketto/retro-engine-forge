@@ -44,6 +44,28 @@ The game runs without a window (SDL dummy video driver): copy a test config into
 `RUN` to it. On Linux, if your engine needs a display, run
 under `xvfb-run` or set `DISPLAY`.
 
+## Register (R34)
+
+`forge test` writes every result in `proofs.tsv` (`PROOFS`), one row per change, case and game version. A row follows the
+change through a rebase or a new message (patch-id). Results that need a human are not written by it: a `#@ manual` case
+once played, or a `CHANGED` explained by the assembly:
+
+```bash
+forge proofs record <commit> --case <name> --before failed --after ok --note "played by hand: the lamp stays lit"
+forge proofs coverage main..my-fixes-1 --versions "Game A DOS,Game A Amiga,Game B DOS"
+```
+
+For a fix, `--before failed` means that the bug was **seen** on the parent. `forge.conf` describes one game version: test
+the others from their own work folder with the same `PROOFS`, or record them with `--version`.
+
+## The whole series (R37)
+
+Before sending, play the tip of the branch from beginning to end on every version. The most useful form is one walkthrough
+per game that the driver performs with real clicks, checking the state after each step, from a new game or from the start
+of a chapter: never from inventories, flags or saves built by hand, which reach situations the real game does not.
+Vary what a straight walkthrough misses: save and load in the middle of a scene, a click on an exit while walking,
+minigames lost on purpose.
+
 ## Hard cases
 
 | Problem | Way to test |
@@ -52,4 +74,7 @@ under `xvfb-run` or set `DISPLAY`.
 | Timing / speed | measure frames per second of a walk or loop with the driver; compare with the original in an emulator |
 | Load/save | `save` in the scene, restart, `load` from the menu, check the state line |
 | No scene in the data shows it | drive the engine into that state with the debug console or the driver; if impossible, the fix is not proposed |
+| Sound, music, volume | `#@ env SDL_AUDIODRIVER=disk` and `SDL_DISKAUDIOFILE`, then `forge measure audio <file>` at volume zero, middle and full: silent music and an option with no effect both give a single number |
+| Memory never freed | build with `-fsanitize=leak`, a short session with room changes, **normal exit**, `forge measure leaks run.log`; a killed process prints no report, and no report is not "no leaks" |
+| State left from a previous game | play the scene, return to the launcher, start again **in the same process**, play it again |
 | Busy machine | repeat a timing-dependent failure before blaming the commit |

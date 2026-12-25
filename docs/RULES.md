@@ -1,7 +1,7 @@
 # Rules
 
 The **target project** is the open-source project that will receive the contribution (an engine, an emulator, a
-game reimplementation...). Its rules come first. IDs (`R0`…`R32`) are used by the skills, the checker and the
+game reimplementation...). Its rules come first. IDs (`R0`…`R38`) are used by the skills, the checker and the
 reviewers. When two rules disagree, the strictest wins.
 
 ## Before anything
@@ -56,11 +56,17 @@ records a stricter or explicitly different rule.
 |---|---|
 | R17 | **Every commit is tested in game before it is proposed**: the scene of the bug (or of the restored original feature) is played before and after the commit (an automatic driver that really performs the actions, or a manual play-through that was actually done). "It builds and starts" is not a test. A manual check that nobody ran means *not tested*. |
 | R32 | **Verified against the assembly and in game, with no regressions.** Every fix or restored feature of the original engine is checked twice: (1) against the original's assembly, so the new behaviour matches the original in the case fixed *and* in the neighbouring cases the same code handles; (2) in game, on the fixed scene and on the **regression cases** (`#@ regression`: scenes of every game of the engine that run through the touched code), which must give the same result before and after unless the original says otherwise. Any difference is explained by the assembly or the commit is not proposed. |
+| R33 | **Every original that shares the code.** When the touched code serves more than one game, version or platform, the original executable of **each** is read before the commit is presented, with its addresses in the card, and the scenes where the case occurs are played there too. "Not checked on the other game" is not a result: the commit is not ready. Missing executable: ask the human (R31). |
+| R34 | **Proven = in the register.** What was tested, on which version and with which result is read from `forge proofs coverage`, never from memory or notes. What is not there is reported as not proven. A case that passed before the commit too proves that nothing broke, not that the bug is fixed. |
+| R37 | **The whole series, played through.** Before a block is sent, its tip (all the commits together) is played from the beginning to the end of each game, or as much as can be played, on every version. Commits that work alone can break each other. |
 | R18 | **Check upstream first**: is the bug still on the current main branch? If not, drop it. |
 | R19 | **Double review** of every block by two independent reviewers who get the code, not the author's conclusions: (1) project rules and style, (2) correctness against the original's disassembly, other games of the same engine, side effects. A block closes only with no open findings. |
 | R20 | **Follow precedent**: if the code already names the same thing in the same context, reuse that name. No local variable shadowing a member. No new magic numbers (name them); existing numbers stay as they are (renaming is a separate refactor commit). |
+| R36 | **The simplest version.** Before presenting a change: who wrote the code it touches and why (`git log -L`), and whether it can be shorter, clearer, or use a service the project already has. Prefer less code. Say which alternatives were considered. |
+| R35 | **One commit at a time.** Commits are presented to the human one per message: the bug as the player sees it, the **complete diff**, a plain explanation, the proof table, open doubts, points for the message. The next one waits for the answer. The same for reviewers' comments. |
 | R21 | **Small PRs, one topic each**; open the next only after the previous one is reviewed. Fixes for an already submitted PR go into the next PR unless the reviewers ask otherwise. |
 | R22 | **Changes to a submitted branch** (amend, rebase, force push) only with the human's explicit approval; replies to reviewers are written by the human. |
+| R38 | **Rewording changes only words.** Before rewriting local history, keep a backup branch; afterwards the tree must be identical (`git diff <backup> <branch>` is empty), author and committer the human's. |
 | R23 | **No game data** in public places: original files and anything extracted from them (scripts, texts, graphics, audio, saves) stay private. Test cases may name rooms and opcodes, not quote game content at length. |
 | R24 | **Card per fix** (`templates/card.md`): bug, original behaviour with address, change, before/after test, points for the human's message. |
 | R25 | **Copyright.** Game executables, data and their disassembly belong to their rights holders: use them only privately for analysis; cards and PRs cite a few lines at most; never transcribe decompiled code into a commit (reimplement the behaviour). New source files carry the project's license header; code taken from elsewhere only with a compatible license and its notice kept. Images, music and texts are never copied from the game or from other projects. |
