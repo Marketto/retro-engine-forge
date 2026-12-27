@@ -14,8 +14,8 @@ charge.
 ## What's inside
 | | |
 |---|---|
-| [`docs/RULES.md`](docs/RULES.md) | R30–R31: know the engine and game version, and have the original executable (or ask); R0: the target project's rules come first; then strict defaults on AI use, maintainers' usual requests, and this toolkit's practice (R1–R38) |
-| [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | learn the project → survey → reproduce → upstream check → evidence → minimal fix → test in game → card → double review → human commits → PR |
+| [`docs/RULES.md`](docs/RULES.md) | R30–R31: know the engine and game version, and have the original executable (or ask); R0: the target project's rules come first; then strict defaults on AI use, maintainers' usual requests, and this toolkit's practice (R1–R41) |
+| [`docs/WORKFLOW.md`](docs/WORKFLOW.md) | learn the project → survey → reproduce → upstream check → evidence → minimal fix → test in game → card → double review → final review of the whole PR → human commits → check of the push → PR |
 | Skills (`.claude/skills/`) | `rules`, `learn-project`, `survey-engine`, `investigate-bug`, `disasm-evidence`, `minimal-fix`, `test-in-game`, `double-review`, `present-commit`, `prepare-pr`, `answer-review` |
 | Agents (`.claude/agents/`) | `engine-analyst`, `disasm-analyst`, `tester`, `rules-reviewer`, `correctness-reviewer` |
 | `check` | Commit checker configured from the project's conventions: title prefixes and length, `DRAFT` left, co-author trailers, bots, merges, indentation, trailing spaces, braces, pointer style, forbidden constructs, long comments, license header in new files |
@@ -23,7 +23,8 @@ charge.
 | `test` / `play` | Build every commit and its parent with a test driver and play the bug's scene before/after, plus the regression cases of every game of the engine ([`docs/TESTING.md`](docs/TESTING.md), [`driver/`](driver/README.md)) |
 | `ready` | Per commit: card with engine and evidence (routine + address, neighbouring cases), fix tested in game, regressions unchanged, checker clean |
 | `proofs` | Register of what was really tested, filled by `test`: commit × game version, with what is not proven yet |
-| `measure` | Level of a recording of the game; memory never freed, from a LeakSanitizer log |
+| `presend` | What a push would send: only forward, author and committer, allowed folders, number of commits; it never pushes |
+| `measure` | Level of a recording of the game; memory never freed, from a LeakSanitizer log; memory errors and leaks, from a valgrind log |
 | `le2elf` | DOS/4GW LE executable → ELF with Watcom symbols, for Ghidra/objdump ([`docs/DISASSEMBLY.md`](docs/DISASSEMBLY.md)) |
 | MCP server | Rules, guides, templates and the checker for any MCP client |
 | [`templates/`](templates) | `forge.conf`, project rules, card per fix, test case, PR checklist |

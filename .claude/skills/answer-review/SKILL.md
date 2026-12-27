@@ -19,3 +19,4 @@ Then one comment per reply (R35):
 
 Fix-up or rewritten commit: whichever the project prefers (R0). Nothing is pushed or amended on the submitted branch without
 the human's explicit approval (R22); after a rewrite, compare the trees (R38) and build each commit alone (R13).
+Before sending: final review of the whole PR (skill `double-review`, R39) and `forge presend` (R41).

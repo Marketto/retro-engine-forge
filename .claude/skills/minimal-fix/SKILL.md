@@ -13,7 +13,7 @@ description: Write the smallest change that reproduces the original game's behav
    it. The commit the human proposes is created or reworded by the human (R2, R29).
 4. Build it alone: `forge play <commit>`.
 5. **Simpler?** (R36) `git log -L` on the lines touched; can it be shorter, clearer, or use something the project
-   already offers? Rewrite it now, before testing.
+   already offers? Rewrite it now, before testing. Removing or merging code: R40 first, in its own commit.
 6. Write the card from `templates/card.md` (R24), with "points for the message" as bullets.
 7. `forge check --range <commit>~1..<commit> --allow-draft`: fix every error.
 Then: skill `test-in-game`.

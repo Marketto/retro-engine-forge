@@ -16,6 +16,13 @@ export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-dummy}
 export "${DRIVER_ENV:?DRIVER_ENV missing in forge.conf}=$CASE_DIR/script.txt"
 # "#@ env NAME=value" lines of the case (e.g. MallocPreScribble=1 to expose uninitialized members)
 while IFS= read -r v; do [ -n "$v" ] && export "$v"; done < <(sed -n 's/^#@ env //p' "$CASE")
+# "#@ prepare <command>" lines: run in the case folder before the game; if one fails the game does not start
+while IFS= read -r v; do
+	( export GAME BIN CASE_DIR; cd "$CASE_DIR" && bash -c "$v" ) >> "$CASE_DIR/prepare.out" 2>&1 </dev/null && continue
+	echo "prepare failed: $v" | tee "$CASE_DIR/run.log" >&2
+	echo "exit=prepare-failed" > "$CASE_DIR/result.txt"
+	exit 1
+done < <(sed -n 's/^#@ prepare //p' "$CASE")
 if command -v timeout >/dev/null; then TO="timeout -s KILL $T"; else TO="perl -e 'alarm(shift);exec(@ARGV)' $T"; fi
 ( cd "$CASE_DIR" && eval "$TO ${RUN:?RUN missing in forge.conf}" > run.log 2>&1 )
 echo "exit=$?" > "$CASE_DIR/result.txt"
