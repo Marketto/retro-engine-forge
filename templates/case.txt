@@ -8,6 +8,8 @@
 #@ after nogrep FATAL|Assertion
 #@ timeout 240
 # Optional: "#@ env NAME=value", "#@ before|after exit <code>", "#@ before|after sh <command run in the output folder>".
+# "#@ prepare <command>" runs in the case folder before the game, on both sides (e.g. copy a save); if it fails the case is
+#   not played. It sees $CASE_DIR, $GAME and $BIN.
 # "#@ check <kind> <arg>" applies to both sides.
 # "#@ regression" makes the case run on EVERY commit tested: its "#@ check" lines must pass before and after, with the
 #   same driver state (R32).

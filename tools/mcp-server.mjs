@@ -8,6 +8,7 @@ import readline from "node:readline";
 import { fileURLToPath } from "node:url";
 import { checkRange, checkMessage, readConf } from "./check-commits.mjs";
 import { init } from "./init.mjs";
+import { presend } from "./presend.mjs";
 import { context, judge, findCard, readResults } from "./ready.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -18,7 +19,7 @@ const SKILLS = fs.readdirSync(path.join(ROOT, ".claude/skills")).sort();
 const need = (a, ...keys) => { for (const k of keys) if (typeof a[k] !== "string" || !a[k].trim()) throw new Error(`missing argument: ${k}`); };
 
 export const TOOLS = [
-  { name: "rules", description: "Rules R0–R38 for contributions prepared with this toolkit: the target project's own rules first (R0), strict defaults on AI use, evidence from the original executable, tested in game, double review, copyright.",
+  { name: "rules", description: "Rules R0–R41 for contributions prepared with this toolkit: the target project's own rules first (R0), strict defaults on AI use, evidence from the original executable, tested in game, double review, copyright.",
     inputSchema: { type: "object", properties: {} }, run: () => read("docs/RULES.md") },
   { name: "workflow", description: "The steps from learning a target project's rules to a pull request, with the skill and rules of each step.",
     inputSchema: { type: "object", properties: {} }, run: () => read("docs/WORKFLOW.md") },
@@ -63,6 +64,14 @@ export const TOOLS = [
         return { sha: x.sha, title: x.title, ready: !problems.length, problems };
       });
       return JSON.stringify({ context: ctx, commits }, null, 2);
+    } },
+  { name: "presend", description: "What a push of a branch would send to PUSH_REMOTE: only forward (no force push), expected author and committer, allowed paths, number of commits (R41). Reads only, never pushes. The human's approval covers only the tip and commits returned.",
+    inputSchema: { type: "object", required: ["conf", "branch"], properties: { conf: { type: "string", description: "absolute path of forge.conf" }, branch: { type: "string" }, commits: { type: "integer", description: "number of commits the human approved" } } },
+    run: a => {
+      need(a, "conf", "branch");
+      const c = readConf(a.conf);
+      if (!c.__dir) throw new Error(`${a.conf} not found`);
+      return JSON.stringify(presend({ conf: c, branch: a.branch, commits: a.commits }), null, 2);
     } },
   { name: "init_workspace", description: "Creates forge.conf, project-rules.md, cases/, cards/ and the PR checklist in a folder (never overwrites).",
     inputSchema: { type: "object", required: ["folder"], properties: { folder: { type: "string", description: "absolute path" } } },

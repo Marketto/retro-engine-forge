@@ -1,7 +1,7 @@
 # Rules
 
 The **target project** is the open-source project that will receive the contribution (an engine, an emulator, a
-game reimplementation...). Its rules come first. IDs (`R0`…`R38`) are used by the skills, the checker and the
+game reimplementation...). Its rules come first. IDs (`R0`…`R41`) are used by the skills, the checker and the
 reviewers. When two rules disagree, the strictest wins.
 
 ## Before anything
@@ -61,11 +61,14 @@ records a stricter or explicitly different rule.
 | R37 | **The whole series, played through.** Before a block is sent, its tip (all the commits together) is played from the beginning to the end of each game, or as much as can be played, on every version. Commits that work alone can break each other. |
 | R18 | **Check upstream first**: is the bug still on the current main branch? If not, drop it. |
 | R19 | **Double review** of every block by two independent reviewers who get the code, not the author's conclusions: (1) project rules and style, (2) correctness against the original's disassembly, other games of the same engine, side effects. A block closes only with no open findings. |
+| R39 | **Final review of the whole PR.** Before every send, all the commits of the PR together, those already sent and the new ones, are read as one change: things forgotten, code left double or useless, functions of different commits that affect each other. Every suspicion is verified on the original executable **before** touching the code: what looks like a defect is often what the original does. Each one ends in a table as defect, same as the original, or postponed. |
 | R20 | **Follow precedent**: if the code already names the same thing in the same context, reuse that name. No local variable shadowing a member. No new magic numbers (name them); existing numbers stay as they are (renaming is a separate refactor commit). |
 | R36 | **The simplest version.** Before presenting a change: who wrote the code it touches and why (`git log -L`), and whether it can be shorter, clearer, or use a service the project already has. Prefer less code. Say which alternatives were considered. |
+| R40 | **Useless or double code.** Before removing: search the name in the whole project (other modules, macros, tables, code compiled only with some options) and its history (`git log -S<name>`): why it was there and when it stopped being needed. "Declared but never written" is a claim to verify there too: the assignment may have been lost by mistake. Fields of positional tables that nobody reads normally stay. Merge two pieces of code only if they are identical in the originals of every game too (R33). Cleanups and fixes go in separate commits (R13). After moving shared objects, check their destruction with sanitizers or valgrind ([`TESTING.md`](TESTING.md), "Memory"). |
 | R35 | **One commit at a time.** Commits are presented to the human one per message: the bug as the player sees it, the **complete diff**, a plain explanation, the proof table, open doubts, points for the message. The next one waits for the answer. The same for reviewers' comments. |
 | R21 | **Small PRs, one topic each**; open the next only after the previous one is reviewed. Fixes for an already submitted PR go into the next PR unless the reviewers ask otherwise. |
 | R22 | **Changes to a submitted branch** (amend, rebase, force push) only with the human's explicit approval; replies to reviewers are written by the human. |
+| R41 | **Check what a push would send**: `forge presend` (only forward, expected author and committer, files in the allowed folders, number of commits). It never pushes. The human's approval is for that push only: another commit, or another tip, needs a new one. |
 | R38 | **Rewording changes only words.** Before rewriting local history, keep a backup branch; afterwards the tree must be identical (`git diff <backup> <branch>` is empty), author and committer the human's. |
 | R23 | **No game data** in public places: original files and anything extracted from them (scripts, texts, graphics, audio, saves) stay private. Test cases may name rooms and opcodes, not quote game content at length. |
 | R24 | **Card per fix** (`templates/card.md`): bug, original behaviour with address, change, before/after test, points for the human's message. |

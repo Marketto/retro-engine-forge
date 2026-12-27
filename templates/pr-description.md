@@ -8,6 +8,8 @@ Checklist:
 - [ ] evidence from the original executable for every fix or restored feature, neighbouring cases included (R12, R31, R32)
 - [ ] regression cases unchanged before/after, or differences explained by the assembly (R32): `forge ready`
 - [ ] double review closed (R19)
+- [ ] final review of the whole PR, commits already sent included (R39)
+- [ ] what the push sends checked and approved by you: `forge presend` (R41)
 - [ ] small and scoped, in code you understand (R5, R21, R26); large features discussed with the maintainers first (R16)
 -->
 

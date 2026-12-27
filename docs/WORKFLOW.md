@@ -25,9 +25,11 @@ learn project ─► find ─► reproduce ─► upstream? ─► original evid
 | 8 | **Card** for the fix | `minimal-fix` | `cards/<id>.md` | R24 |
 | 9 | **Double review** of the block, two independent reviewers | `double-review` | findings, all closed | R19 |
 | 9b | **Whole series played** from beginning to end, on every version | `test-in-game` | rows in the register | R37 |
+| 9c | **Final review** of the whole PR, commits already sent included; suspicions verified on the original first | `double-review` | table: defect / same as the original / postponed | R39, R40 |
 | 10 | **Commits by the human**, one at a time (skill `present-commit`): they read every change and create or reword each commit with their own message | `prepare-pr` | final commits, checker clean | R2, R3, R8, R26, R27, R29, R35, R38 |
+| 10b | **Check the push**: only forward, author, committer, folders, number of commits; then the human approves that push | `prepare-pr` | `forge presend`: no problems | R22, R41 |
 | 11 | **PR**: the human writes the description with the AI disclosure and opens it | `prepare-pr` | PR | R1, R5, R16, R21 |
-| 12 | **Review comments**, one at a time | `answer-review` | change + points for the reply | R2, R22, R35 |
+| 12 | **Review comments**, one at a time | `answer-review` | change + points for the reply; 9c and 10b again before sending | R2, R22, R35, R39, R41 |
 
 ## Branches and folders
 

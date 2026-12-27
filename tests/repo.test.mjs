@@ -19,6 +19,12 @@ test("every skill has name and description", () => {
     assert.match(t, new RegExp(`^---\\nname: ${s}\\ndescription: .{40,}`), s);
   }
 });
+test("the last rule is named wherever the range of rules is", () => {
+  const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const last = Math.max(...[...read("docs/RULES.md").matchAll(/^\| R(\d+) \|/gm)].map(m => +m[1]));
+  for (const f of ["AGENTS.md", "README.md", ".claude/skills/rules/SKILL.md", "tools/mcp-server.mjs"]) assert.match(read(f), new RegExp(`R[01]–R${last}\\b`), f);
+  assert.ok(read("docs/RULES.md").includes(`\`R0\`…\`R${last}\``));
+});
 test("skills only cite rule IDs that exist", () => {
   const rules = fs.readFileSync(path.join(ROOT, "docs/RULES.md"), "utf8");
   const files = [...fs.readdirSync(path.join(ROOT, ".claude/skills")).map(s => `.claude/skills/${s}/SKILL.md`), ...fs.readdirSync(path.join(ROOT, ".claude/agents")).map(a => `.claude/agents/${a}`), "AGENTS.md", "README.md", "docs/WORKFLOW.md", "docs/TESTING.md", "docs/DISASSEMBLY.md", "templates/pr-description.md"];

@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { record, load, coverage, markdown, verdict } from "../tools/proofs.mjs";
-import { audioLevel, leaks } from "../tools/measure.mjs";
+import { record, load, locked, coverage, markdown, verdict } from "../tools/proofs.mjs";
+import { audioLevel, leaks, valgrind } from "../tools/measure.mjs";
 import { init } from "../tools/init.mjs";
 import { readConf } from "../tools/check-commits.mjs";
 
@@ -46,6 +46,37 @@ test("a repeated case replaces its row; regressions alone do not prove the fix",
   assert.equal(load(r.file).length, 1);
   assert.equal(load(r.file)[0].note, "a b c");
   assert.deepEqual(coverage(r.file, r.dir, "HEAD~1..HEAD", ["A"]).notProven.map(g => g.split(": ").pop()), ["the fix itself"]);
+});
+
+test("writers in parallel lose no row, even when they start from an abandoned lock", async t => {
+  const r = repo(t);
+  fs.mkdirSync(path.dirname(r.file));
+  fs.writeFileSync(`${r.file}.lock`, `${spawnSync(process.execPath, ["-e", ""]).pid} ${os.hostname()}\n`);
+  r.commit("2\n", "Fix lamp");
+  const src = `import { record } from ${JSON.stringify(path.join(ROOT, "tools/proofs.mjs"))};
+    const [file, dir, id] = process.argv.slice(2);
+    for (let i = 0; i < 5; i++) record(file, dir, { commit: "HEAD", case: id + "-" + i, version: "A", before: "failed", after: "ok" });`;
+  const codes = await Promise.all(Array.from({ length: 8 }, (_, id) => new Promise(done =>
+    spawn(process.execPath, ["--input-type=module", "-e", src, ROOT, r.file, r.dir, `w${id}`], { stdio: "inherit" }).on("close", done))));
+  assert.deepEqual(codes, Array(8).fill(0));
+  assert.equal(new Set(load(r.file).map(x => x.case)).size, 40);
+  assert.deepEqual(fs.readdirSync(path.dirname(r.file)), ["proofs.tsv"]);
+});
+
+test("lock: abandoned by a dead process is removed, held by a live or unknown one is respected", t => {
+  const r = repo(t), file = path.join(r.dir, "x.tsv"), lock = `${file}.lock`;
+  const dead = spawnSync(process.execPath, ["-e", ""]).pid;
+  fs.writeFileSync(lock, `${dead} ${os.hostname()}\n`);
+  assert.equal(locked(file, () => 7, 1000), 7);
+  assert.ok(!fs.existsSync(lock));
+  for (const owner of [`${process.pid} ${os.hostname()}\n`, `${dead} another-computer\n`, ""]) {
+    fs.writeFileSync(lock, owner);
+    assert.throws(() => locked(file, () => 7, 60), /too long.*delete it/);
+    assert.equal(fs.readFileSync(lock, "utf8"), owner);
+  }
+  fs.rmSync(lock);
+  assert.throws(() => locked(file, () => { throw new Error("inside"); }), /inside/);
+  assert.ok(!fs.existsSync(lock));
 });
 
 test("verdicts and refused values", t => {
@@ -96,4 +127,40 @@ test("leaks: bytes, allocations and the first places outside the libraries", () 
   assert.deepEqual(leaks(log), { ok: false, bytes: 97, allocations: 3, seenIn: ["engines/x/disk.cpp:42"] });
   assert.equal(leaks("bye\n").ok, true);
   assert.throws(() => leaks("==1==LeakSanitizer has encountered a fatal error."), /debugger/);
+});
+
+const memcheck = (body, { pid = 7, lost = [0, 0, 0], errors = 0 } = {}) => ["Memcheck, a memory error detector", "", ...body, "", "HEAP SUMMARY:", "    in use at exit: 0 bytes in 0 blocks", "",
+  "LEAK SUMMARY:", `   definitely lost: ${lost[0]} bytes in 1 blocks`, `   indirectly lost: ${lost[1]} bytes in 1 blocks`, `     possibly lost: ${lost[2]} bytes in 1 blocks`, "",
+  `ERROR SUMMARY: ${errors} errors from ${errors} contexts (suppressed: 2 from 1)`].map(l => `==${pid}== ${l}\n`).join("");
+const at = (...places) => places.map((p, i) => `   ${i ? "by" : "at"} 0x${i + 1}: fn (${p})`);
+
+test("valgrind: clean, possibly lost, errors of each kind", () => {
+  const clean = valgrind("game says hello\n" + memcheck([]));
+  assert.deepEqual([clean.ok, clean.suppressed, clean.seenIn], [true, 2, []]);
+  const maybe = valgrind(memcheck(["9 bytes in 1 blocks are possibly lost in loss record 1 of 1", ...at("in /usr/lib/libsound.so")], { lost: [0, 0, "1,009"], errors: 1 }));
+  assert.deepEqual([maybe.ok, maybe.possiblyLost], [true, 1009]);
+  const bad = valgrind(memcheck([
+    "Invalid write of size 4", ...at("lamp.cpp:12", "room.cpp:3"), " Address 0x9 is 0 bytes after a block of size 8 alloc'd", ...at("vg_replace_malloc.c:1", "lamp.cpp:2"), "",
+    "Conditional jump or move depends on uninitialised value(s)", ...at("lamp.cpp:12"), " Uninitialised value was created by a heap allocation", ...at("lamp.cpp:2"), "",
+    "Syscall param write(buf) points to uninitialised byte(s)", ...at("in /usr/lib/libc.so", "save.cpp:5"), "",
+    "Mismatched free() / delete / delete []", ...at("vg_replace_malloc.c:9", "save.cpp:8"), "",
+    "30 (10 direct, 20 indirect) bytes in 1 blocks are definitely lost in loss record 1 of 1", ...at("vg_replace_malloc.c:1", "disk.cpp:4")], { lost: ["1,010", 20, 0], errors: 5 }));
+  assert.deepEqual(bad, { ok: false, invalid: 1, uninitialised: 2, other: 1, definitelyLost: 1010, indirectlyLost: 20, possiblyLost: 0, suppressed: 2, signal: null,
+    seenIn: ["lamp.cpp:12", "save.cpp:5", "save.cpp:8", "disk.cpp:4"] });
+  assert.equal(valgrind(memcheck([], { lost: [0, 8, 0] })).ok, false);
+  assert.equal(valgrind(memcheck([], { errors: 3 })).other, 3);
+});
+
+test("valgrind: a crash is not clean, an unfinished or missing report is an error", t => {
+  assert.equal(valgrind(memcheck(["Process terminating with default action of signal 6 (SIGABRT)", ...at("lamp.cpp:1")])).signal, "6 (SIGABRT)");
+  const killed = memcheck([]).split("==7== HEAP")[0];
+  assert.throws(() => valgrind(killed), /no ERROR SUMMARY/);
+  assert.throws(() => valgrind(memcheck([]) + memcheck([], { pid: 8 }).split("==8== HEAP")[0]), /process 8/);
+  assert.throws(() => valgrind("==7== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)\n"), /leak-check/);
+  assert.throws(() => valgrind(""), /empty/);
+  assert.throws(() => leaks(memcheck([])), /measure valgrind/);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "forge-"));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const run = text => { fs.writeFileSync(path.join(dir, "v.log"), text); return spawnSync(process.execPath, [path.join(ROOT, "tools/cli.mjs"), "measure", "valgrind", path.join(dir, "v.log")]).status; };
+  assert.deepEqual([memcheck([]), memcheck([], { lost: [1, 0, 0] }), killed].map(run), [0, 1, 2]);
 });

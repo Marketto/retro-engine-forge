@@ -6,6 +6,7 @@
 //   forge proofs coverage <A..B> [--versions "v1,v2"] [--json]        r = ok | failed | not-run
 // For a fix, --before failed means that the bug was seen on the parent. Exit 1 from coverage = something is not proven.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -31,16 +32,44 @@ export function load(file) {
   return rows.map(r => Object.fromEntries(FIELDS.map((f, i) => [f, r[i] ?? ""])));
 }
 
+// One writer at a time: several tests, also from different work folders, may share the register. The lock file is created
+// exclusively and names its owner. It is abandoned when that process, on this computer, no longer exists; in any other
+// doubtful case the human decides.
+const LOCK_WAIT = 30000;
+const readLock = f => { try { return fs.readFileSync(f, "utf8"); } catch (e) { if (e.code === "ENOENT") return null; throw e; } };
+const create = f => { try { fs.writeFileSync(f, `${process.pid} ${os.hostname()}\n`, { flag: "wx" }); return true; } catch (e) { if (e.code === "EEXIST") return false; throw e; } };
+function abandoned(f) {
+  const [, pid, host] = (readLock(f) || "").match(/^(\d+) (.+)\n$/) || [];
+  if (!pid || host !== os.hostname()) return false;
+  try { process.kill(Number(pid), 0); return false; } catch (e) { return e.code === "ESRCH"; }
+}
+
+export function locked(file, action, wait = LOCK_WAIT) {
+  const lock = `${file}.lock`, cleaning = `${lock}.cleaning`, end = Date.now() + wait;
+  while (!create(lock)) {
+    // removed by one process at a time, after a second look: another one may have just replaced it
+    if (abandoned(lock) && create(cleaning)) {
+      try { if (abandoned(lock)) fs.rmSync(lock); } finally { fs.rmSync(cleaning, { force: true }); }
+      continue;
+    }
+    if (Date.now() > end) throw new Error(`${lock} held by "${(readLock(lock) || "?").trim()}" for too long: if no test is running, delete it${fs.existsSync(cleaning) ? ` and ${cleaning}` : ""}`);
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10 + Math.random() * 40);
+  }
+  try { return action(); } finally { fs.rmSync(lock, { force: true }); }
+}
+
 export function record(file, repo, { commit, version, kind = "fix", before, after, note, case: name, now = new Date() }) {
   if (!clean(name) || !clean(version)) throw new Error("case and version are required");
   if (!KINDS.includes(kind)) throw new Error(`kind "${kind}": use ${KINDS.join(", ")}`);
   for (const r of [before, after]) if (!RESULTS.includes(r)) throw new Error(`result "${r}": use ${RESULTS.join(", ")}`);
   const row = { date: now.toISOString().slice(0, 16).replace("T", " "), ...identity(repo, commit), case: clean(name), version: clean(version), kind, before, after, note: clean(note) };
   const same = r => (r.patch === row.patch && row.patch !== "-" || r.commit === row.commit) && r.case === row.case && r.version === row.version;
-  const rows = [...load(file).filter(r => !same(r)), row];
   fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
-  fs.writeFileSync(`${file}.tmp`, [FIELDS, ...rows.map(r => FIELDS.map(f => r[f]))].map(r => r.join("\t")).join("\n") + "\n");
-  fs.renameSync(`${file}.tmp`, file);
+  locked(file, () => {
+    const rows = [...load(file).filter(r => !same(r)), row];
+    fs.writeFileSync(`${file}.tmp`, [FIELDS, ...rows.map(r => FIELDS.map(f => r[f]))].map(r => r.join("\t")).join("\n") + "\n");
+    fs.renameSync(`${file}.tmp`, file);
+  });
   return row;
 }
 
