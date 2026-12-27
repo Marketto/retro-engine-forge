@@ -16,15 +16,18 @@ learn project ─► find ─► reproduce ─► upstream? ─► original evid
 | 1 | **Find** candidates: unimplemented opcodes, `TODO`, crashes, differences from the original game, bug tracker | `survey-engine` | ranked list with a scene to reproduce | — |
 | 2 | **Reproduce** in the game, with a save or a script for the test driver | `test-in-game` | a case file that shows the bug | R17 |
 | 3 | **Upstream check**: still present on the current main branch? | `investigate-bug` | yes / dropped | R18 |
-| 4 | **Evidence** in the original executable: routine, address, 2–5 lines | `disasm-evidence` | evidence block for the card | R12, R25 |
-| 5 | **Minimal fix** from the main branch, one logical change, project style | `minimal-fix` | change + local `DRAFT` scratch commit | R4–R8, R13, R14, R20, R29 |
+| 4 | **Evidence** in the original executable, of every game and platform that shares the code: routine, address, 2–5 lines | `disasm-evidence` | evidence block for the card | R12, R25, R33 |
+| 5 | **Minimal fix** from the main branch, one logical change, project style | `minimal-fix` | change + local `DRAFT` scratch commit | R4–R8, R13, R14, R20, R29, R36 |
 | 6 | **Build** each commit on its own | `minimal-fix` | builds | R13 |
 | 7 | **Test in game**, before (parent) and after (commit), same case, plus the regression cases of every game of the engine | `test-in-game` | OK / FAILED / REGRESSION / CHANGED | R17, R32 |
 | 7b | **Ready**: card with evidence and neighbouring cases, tests and regressions passed, checker clean | `test-in-game` | `forge ready`: READY | R12, R24, R32 |
+| 7c | **Coverage**: every commit against every game version, from the register | `test-in-game` | `forge proofs coverage`: no gaps, or gaps declared | R34 |
 | 8 | **Card** for the fix | `minimal-fix` | `cards/<id>.md` | R24 |
 | 9 | **Double review** of the block, two independent reviewers | `double-review` | findings, all closed | R19 |
-| 10 | **Commits by the human**: they read every change and create or reword each commit with their own message | `prepare-pr` | final commits, checker clean | R2, R3, R8, R26, R27, R29 |
+| 9b | **Whole series played** from beginning to end, on every version | `test-in-game` | rows in the register | R37 |
+| 10 | **Commits by the human**, one at a time (skill `present-commit`): they read every change and create or reword each commit with their own message | `prepare-pr` | final commits, checker clean | R2, R3, R8, R26, R27, R29, R35, R38 |
 | 11 | **PR**: the human writes the description with the AI disclosure and opens it | `prepare-pr` | PR | R1, R5, R16, R21 |
+| 12 | **Review comments**, one at a time | `answer-review` | change + points for the reply | R2, R22, R35 |
 
 ## Branches and folders
 

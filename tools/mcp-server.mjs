@@ -18,7 +18,7 @@ const SKILLS = fs.readdirSync(path.join(ROOT, ".claude/skills")).sort();
 const need = (a, ...keys) => { for (const k of keys) if (typeof a[k] !== "string" || !a[k].trim()) throw new Error(`missing argument: ${k}`); };
 
 export const TOOLS = [
-  { name: "rules", description: "Rules R0–R29 for contributions prepared with this toolkit: the target project's own rules first (R0), strict defaults on AI use, evidence from the original executable, tested in game, double review, copyright.",
+  { name: "rules", description: "Rules R0–R38 for contributions prepared with this toolkit: the target project's own rules first (R0), strict defaults on AI use, evidence from the original executable, tested in game, double review, copyright.",
     inputSchema: { type: "object", properties: {} }, run: () => read("docs/RULES.md") },
   { name: "workflow", description: "The steps from learning a target project's rules to a pull request, with the skill and rules of each step.",
     inputSchema: { type: "object", properties: {} }, run: () => read("docs/WORKFLOW.md") },

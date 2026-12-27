@@ -1,6 +1,6 @@
 {
   "name": "retro-engine-forge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Agentic toolkit to analyze and fix game engines and prepare contributions that follow the target project's rules",
